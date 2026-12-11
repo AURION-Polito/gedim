@@ -25,8 +25,7 @@ struct Program_configuration final
                                            static_cast<unsigned int>(Mesh_Import_Types::CsvImporter),
                                            "Mesh import type, 0 - CsvImporter; 1 - OVMImporter (Default: 0)");
         Gedim::Configurations::AddProperty("MeshImportFilePath", "./", "Mesh imported file path (Default: './')");
-  }
-
+    }
 
     inline std::string ExportFolder() const
     {
@@ -42,7 +41,7 @@ struct Program_configuration final
     }
     inline std::string MeshImportFilePath() const
     {
-      return Gedim::Configurations::GetPropertyValue<std::string>("MeshImportFilePath");
+        return Gedim::Configurations::GetPropertyValue<std::string>("MeshImportFilePath");
     }
 };
 
