@@ -46,6 +46,9 @@
 #include "test_meshUtilities3D_MarchingCubes.hpp"
 #include "test_meshUtilities2D_MarchingSquares.hpp"
 #include "test_mesh_with_holes.hpp"
+#include "test_FastMarchingMethod.hpp"
+#include "test_BrentMinimization.hpp"
+#include "test_meshUtilities3D_ExtractTetrahedralMesh.hpp"
 
 #include <gtest/gtest.h>
 
