@@ -1422,6 +1422,7 @@ TEST(TestFastMarchingMethod, TestFastMarchingMethod_3D_Curves)
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, mesh_folder, "mesh");
     }
 
+    const double R = 0.01;
     const double speed = 1.0;
     const unsigned int source = mesh.Cell0DTotalNumber() > 170 ? 170 : 0;
     const auto fmm_mesh_graph = Gedim::Algorithms::FastMarchingMethod::create_mesh_graph(mesh);
@@ -1429,7 +1430,7 @@ TEST(TestFastMarchingMethod, TestFastMarchingMethod_3D_Curves)
         geometry_utilities,
         fmm_mesh_graph,
         {source},
-        0.0,
+        R,
         speed,
         Gedim::Algorithms::FastMarchingMethod::FastMarchingMethodConfig::EikonalMinimizationTypes::Linear);
     const auto result = Gedim::Algorithms::FastMarchingMethod::fast_marching_method(geometry_utilities, fmm_mesh_graph, fmm_config);
