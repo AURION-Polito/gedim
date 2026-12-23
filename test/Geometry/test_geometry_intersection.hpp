@@ -1328,6 +1328,15 @@ namespace GedimUnitTesting
       {
         Gedim::VTKUtilities exporter;
 
+        exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
+                            Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
+
+        exporter.Export(export_folder + "/line.vtu");
+      }
+
+      {
+        Gedim::VTKUtilities exporter;
+
         for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
         {
           const double face_index = f;
