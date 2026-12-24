@@ -1650,7 +1650,6 @@ namespace GedimUnitTesting
     Eigen::Vector3d lineTangent(1.0, 0.0, 0.0);
 
     Eigen::Vector3d segmentOrigin = lineOrigin;
-    Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
     Eigen::Vector3d segmentTangent = lineTangent;
 
     auto polyhedronLineIntersections =
@@ -1703,7 +1702,6 @@ namespace GedimUnitTesting
     Eigen::Vector3d lineTangent(1.0, 1.0, 1.0);
 
     Eigen::Vector3d segmentOrigin = lineOrigin;
-    Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
     Eigen::Vector3d segmentTangent = lineTangent;
 
     auto polyhedronLineIntersections =
@@ -1768,7 +1766,6 @@ namespace GedimUnitTesting
     Eigen::Vector3d lineTangent(1.0, 0.5, 0.0);
 
     Eigen::Vector3d segmentOrigin = lineOrigin;
-    Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
     Eigen::Vector3d segmentTangent = lineTangent;
 
     const auto polyhedronLineIntersections =
