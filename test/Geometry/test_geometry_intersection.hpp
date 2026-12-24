@@ -1194,93 +1194,93 @@ namespace GedimUnitTesting
     const std::string export_folder = "./Export/TestGeometryUtilities/TestIntersectionPolyhedronLine/Cube_NoIntersection";
     Gedim::Output::CreateFolder(export_folder);
 
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
 
-      Eigen::Vector3d origin(+0.0, +0.0, +0.0);
-      Eigen::Vector3d length(+1.0, +0.0, +0.0);
-      Eigen::Vector3d width(+0.0, +1.0, +0.0);
-      Eigen::Vector3d height(+0.0, +0.0, +1.0);
+    Eigen::Vector3d origin(+0.0, +0.0, +0.0);
+    Eigen::Vector3d length(+1.0, +0.0, +0.0);
+    Eigen::Vector3d width(+0.0, +1.0, +0.0);
+    Eigen::Vector3d height(+0.0, +0.0, +1.0);
 
-      Gedim::GeometryUtilities::Polyhedron polyhedron =
-          geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
-      const auto polyhedronFace3DVertices =
-          geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
-      const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
-      const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
-      const auto polyhedronFaceNormalDirections =
-          geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
-      const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
-      const auto polyhedronFaceRotationMatrices =
-          geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
-      const auto polyhedronFace2DVertices =
-          geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
+    Gedim::GeometryUtilities::Polyhedron polyhedron =
+        geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
+    const auto polyhedronFace3DVertices =
+        geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
+    const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
+    const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
+    const auto polyhedronFaceNormalDirections =
+        geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
+    const auto polyhedronFaceRotationMatrices =
+        geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
+    const auto polyhedronFace2DVertices =
+        geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
 
-      Eigen::Vector3d lineTangent(1.0, 0.0, 0.0);
-      Eigen::Vector3d lineOrigin(0.0, 0.0, 2.0);
+    Eigen::Vector3d lineTangent(1.0, 0.0, 0.0);
+    Eigen::Vector3d lineOrigin(0.0, 0.0, 2.0);
 
+    {
       {
-        {
-          Gedim::VTKUtilities exporter;
+        Gedim::VTKUtilities exporter;
 
-          exporter.AddPolyhedron(polyhedron.Vertices,
-                                 polyhedron.Edges,
-                                 polyhedron.Faces);
+        exporter.AddPolyhedron(polyhedron.Vertices,
+                               polyhedron.Edges,
+                               polyhedron.Faces);
 
-          exporter.Export(export_folder + "/polyhedron.vtu");
-        }
-
-        {
-          Gedim::VTKUtilities exporter;
-
-          exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
-                              Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
-
-          exporter.Export(export_folder + "/line.vtu");
-        }
-
-        {
-          Gedim::VTKUtilities exporter;
-
-          for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
-          {
-            const double face_index = f;
-
-            const auto& face_vertices = polyhedronFace3DVertices.at(f);
-            const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
-            const auto& face_normal = polyhedronFaceNormals.at(f);
-            const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
-
-            exporter.AddSegment(Eigen::Vector3d(face_centroid),
-                                Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
-                                {
-                                  {
-                                    "face_idx",
-                                    Gedim::VTPProperty::Formats::Cells,
-                                    static_cast<unsigned int>(1),
-                                    &face_index
-                                  }
-                                });
-          }
-
-          exporter.Export(export_folder + "/face_normals.vtu");
-        }
+        exporter.Export(export_folder + "/polyhedron.vtu");
       }
 
-      const auto result =
-          geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
-                                                       polyhedron.Edges,
-                                                       polyhedron.Faces,
-                                                       polyhedronFace2DVertices,
-                                                       polyhedronFaceNormals,
-                                                       polyhedronFaceNormalDirections,
-                                                       polyhedronFaceTranslations,
-                                                       polyhedronFaceRotationMatrices,
-                                                       lineTangent,
-                                                       lineOrigin);
+      {
+        Gedim::VTKUtilities exporter;
 
-      ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::None);
+        exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
+                            Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
+
+        exporter.Export(export_folder + "/line.vtu");
+      }
+
+      {
+        Gedim::VTKUtilities exporter;
+
+        for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
+        {
+          const double face_index = f;
+
+          const auto& face_vertices = polyhedronFace3DVertices.at(f);
+          const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
+          const auto& face_normal = polyhedronFaceNormals.at(f);
+          const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
+
+          exporter.AddSegment(Eigen::Vector3d(face_centroid),
+                              Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
+                              {
+                                {
+                                  "face_idx",
+                                  Gedim::VTPProperty::Formats::Cells,
+                                  static_cast<unsigned int>(1),
+                                  &face_index
+                                }
+                              });
+        }
+
+        exporter.Export(export_folder + "/face_normals.vtu");
+      }
+    }
+
+    const auto result =
+        geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
+                                                     polyhedron.Edges,
+                                                     polyhedron.Faces,
+                                                     polyhedronFace2DVertices,
+                                                     polyhedronFaceNormals,
+                                                     polyhedronFaceNormalDirections,
+                                                     polyhedronFaceTranslations,
+                                                     polyhedronFaceRotationMatrices,
+                                                     lineTangent,
+                                                     lineOrigin);
+
+    ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::None);
   }
 
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronLine_Cube_OneIntersection_Vertex)
@@ -1289,103 +1289,103 @@ namespace GedimUnitTesting
     const std::string export_folder = "./Export/TestGeometryUtilities/TestIntersectionPolyhedronLine/Cube_OneIntersection_Vertex";
     Gedim::Output::CreateFolder(export_folder);
 
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
 
-      Eigen::Vector3d origin(+0.0, +0.0, +0.0);
-      Eigen::Vector3d length(+1.0, +0.0, +0.0);
-      Eigen::Vector3d width(+0.0, +1.0, +0.0);
-      Eigen::Vector3d height(+0.0, +0.0, +1.0);
+    Eigen::Vector3d origin(+0.0, +0.0, +0.0);
+    Eigen::Vector3d length(+1.0, +0.0, +0.0);
+    Eigen::Vector3d width(+0.0, +1.0, +0.0);
+    Eigen::Vector3d height(+0.0, +0.0, +1.0);
 
-      Gedim::GeometryUtilities::Polyhedron polyhedron =
-          geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
-      const auto polyhedronFace3DVertices =
-          geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
-      const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
-      const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
-      const auto polyhedronFaceNormalDirections =
-          geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
-      const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
-      const auto polyhedronFaceRotationMatrices =
-          geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
-      const auto polyhedronFace2DVertices =
-          geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
+    Gedim::GeometryUtilities::Polyhedron polyhedron =
+        geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
+    const auto polyhedronFace3DVertices =
+        geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
+    const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
+    const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
+    const auto polyhedronFaceNormalDirections =
+        geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
+    const auto polyhedronFaceRotationMatrices =
+        geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
+    const auto polyhedronFace2DVertices =
+        geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
 
-      Eigen::Vector3d lineTangent(1.0, 1.0, 1.0);
-      Eigen::Vector3d lineOrigin(0.0, 0.0, 1.0);
+    Eigen::Vector3d lineTangent(1.0, 1.0, 1.0);
+    Eigen::Vector3d lineOrigin(0.0, 0.0, 1.0);
 
+    {
       {
-        {
-          Gedim::VTKUtilities exporter;
+        Gedim::VTKUtilities exporter;
 
-          exporter.AddPolyhedron(polyhedron.Vertices,
-                                 polyhedron.Edges,
-                                 polyhedron.Faces);
+        exporter.AddPolyhedron(polyhedron.Vertices,
+                               polyhedron.Edges,
+                               polyhedron.Faces);
 
-          exporter.Export(export_folder + "/polyhedron.vtu");
-        }
-
-        {
-          Gedim::VTKUtilities exporter;
-
-          exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
-                              Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
-
-          exporter.Export(export_folder + "/line.vtu");
-        }
-
-        {
-          Gedim::VTKUtilities exporter;
-
-          for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
-          {
-            const double face_index = f;
-
-            const auto& face_vertices = polyhedronFace3DVertices.at(f);
-            const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
-            const auto& face_normal = polyhedronFaceNormals.at(f);
-            const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
-
-            exporter.AddSegment(Eigen::Vector3d(face_centroid),
-                                Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
-                                {
-                                  {
-                                    "face_idx",
-                                    Gedim::VTPProperty::Formats::Cells,
-                                    static_cast<unsigned int>(1),
-                                    &face_index
-                                  }
-                                });
-          }
-
-          exporter.Export(export_folder + "/face_normals.vtu");
-        }
+        exporter.Export(export_folder + "/polyhedron.vtu");
       }
 
-      const auto result =
-          geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
-                                                       polyhedron.Edges,
-                                                       polyhedron.Faces,
-                                                       polyhedronFace2DVertices,
-                                                       polyhedronFaceNormals,
-                                                       polyhedronFaceNormalDirections,
-                                                       polyhedronFaceTranslations,
-                                                       polyhedronFaceRotationMatrices,
-                                                       lineTangent,
-                                                       lineOrigin);
+      {
+        Gedim::VTKUtilities exporter;
 
-      ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::OneIntersection);
-      ASSERT_EQ(result.LineIntersections.size(), 1);
-      ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
-                  0.0,
-                  geometryUtilities.Tolerance1D()));
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnVertex);
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 4);
-      ASSERT_EQ(result.PolyhedronVertexIntersections[4].Type,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronVertexIntersection::Types::Intersection);
-      ASSERT_EQ(result.PolyhedronVertexIntersections[4].LineIntersectionIndex, 0);
+        exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
+                            Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
+
+        exporter.Export(export_folder + "/line.vtu");
+      }
+
+      {
+        Gedim::VTKUtilities exporter;
+
+        for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
+        {
+          const double face_index = f;
+
+          const auto& face_vertices = polyhedronFace3DVertices.at(f);
+          const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
+          const auto& face_normal = polyhedronFaceNormals.at(f);
+          const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
+
+          exporter.AddSegment(Eigen::Vector3d(face_centroid),
+                              Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
+                              {
+                                {
+                                  "face_idx",
+                                  Gedim::VTPProperty::Formats::Cells,
+                                  static_cast<unsigned int>(1),
+                                  &face_index
+                                }
+                              });
+        }
+
+        exporter.Export(export_folder + "/face_normals.vtu");
+      }
+    }
+
+    const auto result =
+        geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
+                                                     polyhedron.Edges,
+                                                     polyhedron.Faces,
+                                                     polyhedronFace2DVertices,
+                                                     polyhedronFaceNormals,
+                                                     polyhedronFaceNormalDirections,
+                                                     polyhedronFaceTranslations,
+                                                     polyhedronFaceRotationMatrices,
+                                                     lineTangent,
+                                                     lineOrigin);
+
+    ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::OneIntersection);
+    ASSERT_EQ(result.LineIntersections.size(), 1);
+    ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
+                0.0,
+                geometryUtilities.Tolerance1D()));
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnVertex);
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 4);
+    ASSERT_EQ(result.PolyhedronVertexIntersections[4].Type,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronVertexIntersection::Types::Intersection);
+    ASSERT_EQ(result.PolyhedronVertexIntersections[4].LineIntersectionIndex, 0);
   }
 
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronLine_Cube_TwoIntersections_Faces)
@@ -1495,448 +1495,444 @@ namespace GedimUnitTesting
         Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnFace);
     ASSERT_EQ(result.LineIntersections[1].PolyhedronIndex, 1);
     ASSERT_EQ(result.PolyhedronFaceIntersections[0].Type,
-        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronFaceIntersection::Types::Intersection);
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronFaceIntersection::Types::SingleIntersection);
     ASSERT_EQ(result.PolyhedronFaceIntersections[0].LineIntersectionIndex, 0);
     ASSERT_EQ(result.PolyhedronFaceIntersections[1].Type,
-        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronFaceIntersection::Types::Intersection);
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronFaceIntersection::Types::SingleIntersection);
     ASSERT_EQ(result.PolyhedronFaceIntersections[1].LineIntersectionIndex, 1);
   }
+
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronLine_Cube_TwoIntersections_EdgeFace)
   {
     // test two intersections with reference cube
-    try
+    const std::string export_folder = "./Export/TestGeometryUtilities/TestIntersectionPolyhedronLine/Cube_TwoIntersections_EdgeFace";
+    Gedim::Output::CreateFolder(export_folder);
+
+
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+
+    Eigen::Vector3d origin(+0.0, +0.0, +0.0);
+    Eigen::Vector3d length(+1.0, +0.0, +0.0);
+    Eigen::Vector3d width(+0.0, +1.0, +0.0);
+    Eigen::Vector3d height(+0.0, +0.0, +1.0);
+
+    Gedim::GeometryUtilities::Polyhedron polyhedron =
+        geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
+    const auto polyhedronFace3DVertices =
+        geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
+    const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
+    const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
+    const auto polyhedronFaceNormalDirections =
+        geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
+    const auto polyhedronFaceRotationMatrices =
+        geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
+    const auto polyhedronFace2DVertices =
+        geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
+
+    Eigen::Vector3d lineTangent(1.0, 0.5, 0.0);
+    Eigen::Vector3d lineOrigin(-1.0, -0.5, 0.5);
+
     {
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
-
-      Eigen::Vector3d origin(+0.0, +0.0, +0.0);
-      Eigen::Vector3d length(+1.0, +0.0, +0.0);
-      Eigen::Vector3d width(+0.0, +1.0, +0.0);
-      Eigen::Vector3d height(+0.0, +0.0, +1.0);
-
-      Gedim::GeometryUtilities::Polyhedron polyhedron =
-          geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
-      const vector<Eigen::MatrixXd> ployhedronFaceVertices =
-          geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
-      const Eigen::Vector3d polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
-      const vector<Eigen::Vector3d> polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(ployhedronFaceVertices);
-      const vector<bool> polyhedronFaceNormalDirections =
-          geometryUtilities.PolyhedronFaceNormalDirections(ployhedronFaceVertices, polyhedronBarycenter, polyhedronFaceNormals);
-
-      Eigen::Vector3d lineTangent(1.0, 0.5, 0.0);
-      Eigen::Vector3d lineOrigin(-1.0, -0.5, 0.5);
-
       {
-        {
-          Gedim::VTKUtilities exporter;
+        Gedim::VTKUtilities exporter;
 
-          exporter.AddPolyhedron(polyhedron.Vertices,
-                                 polyhedron.Edges,
-                                 polyhedron.Faces);
+        exporter.AddPolyhedron(polyhedron.Vertices,
+                               polyhedron.Edges,
+                               polyhedron.Faces);
 
-          exporter.Export(export_folder + "/polyhedron.vtu");
-        }
-
-        {
-          Gedim::VTKUtilities exporter;
-
-          exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
-                              Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
-
-          exporter.Export(export_folder + "/line.vtu");
-        }
-
-        {
-          Gedim::VTKUtilities exporter;
-
-          for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
-          {
-            const double face_index = f;
-
-            const auto& face_vertices = polyhedronFace3DVertices.at(f);
-            const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
-            const auto& face_normal = polyhedronFaceNormals.at(f);
-            const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
-
-            exporter.AddSegment(Eigen::Vector3d(face_centroid),
-                                Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
-                                {
-                                  {
-                                    "face_idx",
-                                    Gedim::VTPProperty::Formats::Cells,
-                                    static_cast<unsigned int>(1),
-                                    &face_index
-                                  }
-                                });
-          }
-
-          exporter.Export(export_folder + "/face_normals.vtu");
-        }
+        exporter.Export(export_folder + "/polyhedron.vtu");
       }
 
-      const auto result =
-          geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
-                                                       polyhedron.Edges,
-                                                       polyhedron.Faces,
-                                                       polyhedronFace2DVertices,
-                                                       polyhedronFaceNormals,
-                                                       polyhedronFaceNormalDirections,
-                                                       polyhedronFaceTranslations,
-                                                       polyhedronFaceRotationMatrices,
-                                                       lineTangent,
-                                                       lineOrigin);
+      {
+        Gedim::VTKUtilities exporter;
 
-      ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::TwoIntersections);
-      ASSERT_EQ(result.LineIntersections.size(), 2);
-      ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
-                  1.0,
-                  geometryUtilities.Tolerance1D()));
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnEdge);
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 8);
-      ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[1].CurvilinearCoordinate,
-                  2.0,
-                  geometryUtilities.Tolerance1D()));
-      ASSERT_EQ(result.LineIntersections[1].PolyhedronType,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnFace);
-      ASSERT_EQ(result.LineIntersections[1].PolyhedronIndex, 3);
-      ASSERT_EQ(result.PolyhedronEdgeIntersections[8].Type,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronEdgeIntersection::Types::Intersection);
-      ASSERT_EQ(result.PolyhedronEdgeIntersections[8].LineIntersectionIndex, 0);
-      ASSERT_EQ(result.PolyhedronFaceIntersections[3].Type,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronFaceIntersection::Types::Intersection);
-      ASSERT_EQ(result.PolyhedronFaceIntersections[3].LineIntersectionIndex, 1);
+        exporter.AddSegment(Eigen::Vector3d(lineOrigin - 5.0 * lineTangent),
+                            Eigen::Vector3d(lineOrigin + 5.0 * lineTangent));
+
+        exporter.Export(export_folder + "/line.vtu");
+      }
+
+      {
+        Gedim::VTKUtilities exporter;
+
+        for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
+        {
+          const double face_index = f;
+
+          const auto& face_vertices = polyhedronFace3DVertices.at(f);
+          const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
+          const auto& face_normal = polyhedronFaceNormals.at(f);
+          const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
+
+          exporter.AddSegment(Eigen::Vector3d(face_centroid),
+                              Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
+                              {
+                                {
+                                  "face_idx",
+                                  Gedim::VTPProperty::Formats::Cells,
+                                  static_cast<unsigned int>(1),
+                                  &face_index
+                                }
+                              });
+        }
+
+        exporter.Export(export_folder + "/face_normals.vtu");
+      }
     }
-    catch (const exception &exception)
-    {
-      cerr << exception.what() << endl;
-      FAIL();
-    }
+
+    const auto result =
+        geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
+                                                     polyhedron.Edges,
+                                                     polyhedron.Faces,
+                                                     polyhedronFace2DVertices,
+                                                     polyhedronFaceNormals,
+                                                     polyhedronFaceNormalDirections,
+                                                     polyhedronFaceTranslations,
+                                                     polyhedronFaceRotationMatrices,
+                                                     lineTangent,
+                                                     lineOrigin);
+
+    ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::TwoIntersections);
+    ASSERT_EQ(result.LineIntersections.size(), 2);
+    ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
+                1.0,
+                geometryUtilities.Tolerance1D()));
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnEdge);
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 8);
+    ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[1].CurvilinearCoordinate,
+                2.0,
+                geometryUtilities.Tolerance1D()));
+    ASSERT_EQ(result.LineIntersections[1].PolyhedronType,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnFace);
+    ASSERT_EQ(result.LineIntersections[1].PolyhedronIndex, 3);
+    ASSERT_EQ(result.PolyhedronEdgeIntersections[8].Type,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronEdgeIntersection::Types::SingleIntersection);
+    ASSERT_EQ(result.PolyhedronEdgeIntersections[8].LineIntersectionIndex, 0);
+    ASSERT_EQ(result.PolyhedronFaceIntersections[3].Type,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronFaceIntersection::Types::SingleIntersection);
+    ASSERT_EQ(result.PolyhedronFaceIntersections[3].LineIntersectionIndex, 1);
   }
 
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronSegment_Cube_NoIntersection)
   {
     // test no intersection with reference cube
-    try
-    {
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+    const std::string export_folder = "./Export/TestGeometryUtilities/TestIntersectionPolyhedronSegment/Cube_NoIntersection";
+    Gedim::Output::CreateFolder(export_folder);
 
-      Eigen::Vector3d origin(+0.0, +0.0, +0.0);
-      Eigen::Vector3d length(+1.0, +0.0, +0.0);
-      Eigen::Vector3d width(+0.0, +1.0, +0.0);
-      Eigen::Vector3d height(+0.0, +0.0, +1.0);
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
 
-      Gedim::GeometryUtilities::Polyhedron polyhedron =
-          geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
-      const vector<Eigen::MatrixXd> ployhedronFaceVertices =
-          geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
-      const Eigen::Vector3d polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
-      const vector<Eigen::Vector3d> polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(ployhedronFaceVertices);
-      const vector<bool> polyhedronFaceNormalDirections =
-          geometryUtilities.PolyhedronFaceNormalDirections(ployhedronFaceVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    Eigen::Vector3d origin(+0.0, +0.0, +0.0);
+    Eigen::Vector3d length(+1.0, +0.0, +0.0);
+    Eigen::Vector3d width(+0.0, +1.0, +0.0);
+    Eigen::Vector3d height(+0.0, +0.0, +1.0);
 
-      Eigen::Vector3d lineOrigin(0.0, 0.0, 2.0);
-      Eigen::Vector3d lineTangent(1.0, 0.0, 0.0);
+    Gedim::GeometryUtilities::Polyhedron polyhedron =
+        geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
+    const auto polyhedronFace3DVertices =
+        geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
+    const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
+    const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
+    const auto polyhedronFaceNormalDirections =
+        geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
+    const auto polyhedronFaceRotationMatrices =
+        geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
+    const auto polyhedronFace2DVertices =
+        geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
 
-      Eigen::Vector3d segmentOrigin = lineOrigin;
-      Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
-      Eigen::Vector3d segmentTangent = lineTangent;
+    Eigen::Vector3d lineOrigin(0.0, 0.0, 2.0);
+    Eigen::Vector3d lineTangent(1.0, 0.0, 0.0);
 
-      Gedim::GeometryUtilities::IntersectionPolyhedronLineResult polyhedronLineIntersections =
-          geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
-                                                       polyhedron.Edges,
-                                                       polyhedron.Faces,
-                                                       polyhedronFaceNormals,
-                                                       polyhedronFaceNormalDirections,
-                                                       lineTangent,
-                                                       lineOrigin);
+    Eigen::Vector3d segmentOrigin = lineOrigin;
+    Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
+    Eigen::Vector3d segmentTangent = lineTangent;
 
-      Gedim::GeometryUtilities::IntersectionPolyhedronLineResult result =
-          geometryUtilities.IntersectionPolyhedronSegment(polyhedron.Vertices,
-                                                          polyhedron.Edges,
-                                                          polyhedron.Faces,
-                                                          segmentOrigin,
-                                                          segmentEnd,
-                                                          segmentTangent,
-                                                          polyhedronLineIntersections);
+    auto polyhedronLineIntersections =
+        geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
+                                                     polyhedron.Edges,
+                                                     polyhedron.Faces,
+                                                     polyhedronFace2DVertices,
+                                                     polyhedronFaceNormals,
+                                                     polyhedronFaceNormalDirections,
+                                                     polyhedronFaceTranslations,
+                                                     polyhedronFaceRotationMatrices,
+                                                     lineTangent,
+                                                     lineOrigin);
 
-      ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::None);
-    }
-    catch (const exception &exception)
-    {
-      cerr << exception.what() << endl;
-      FAIL();
-    }
+    Gedim::GeometryUtilities::IntersectionPolyhedronLineResult result =
+        geometryUtilities.IntersectionPolyhedronSegment(polyhedron.Vertices,
+                                                        polyhedron.Edges,
+                                                        polyhedron.Faces,
+                                                        polyhedronLineIntersections);
+
+    ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::None);
   }
 
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronSegment_Cube_OneIntersection_Vertex)
   {
-    try
-    {
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
 
-      Eigen::Vector3d origin(+0.0, +0.0, +0.0);
-      Eigen::Vector3d length(+1.0, +0.0, +0.0);
-      Eigen::Vector3d width(+0.0, +1.0, +0.0);
-      Eigen::Vector3d height(+0.0, +0.0, +1.0);
+    Eigen::Vector3d origin(+0.0, +0.0, +0.0);
+    Eigen::Vector3d length(+1.0, +0.0, +0.0);
+    Eigen::Vector3d width(+0.0, +1.0, +0.0);
+    Eigen::Vector3d height(+0.0, +0.0, +1.0);
 
-      Gedim::GeometryUtilities::Polyhedron polyhedron =
-          geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
-      const vector<Eigen::MatrixXd> ployhedronFaceVertices =
-          geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
-      const Eigen::Vector3d polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
-      const vector<Eigen::Vector3d> polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(ployhedronFaceVertices);
-      const vector<bool> polyhedronFaceNormalDirections =
-          geometryUtilities.PolyhedronFaceNormalDirections(ployhedronFaceVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    Gedim::GeometryUtilities::Polyhedron polyhedron =
+        geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
+    const auto polyhedronFace3DVertices =
+        geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
+    const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
+    const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
+    const auto polyhedronFaceNormalDirections =
+        geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
+    const auto polyhedronFaceRotationMatrices =
+        geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
+    const auto polyhedronFace2DVertices =
+        geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
 
-      Eigen::Vector3d lineOrigin(0.0, 0.0, 1.0);
-      Eigen::Vector3d lineTangent(1.0, 1.0, 1.0);
+    Eigen::Vector3d lineOrigin(0.0, 0.0, 1.0);
+    Eigen::Vector3d lineTangent(1.0, 1.0, 1.0);
 
-      Eigen::Vector3d segmentOrigin = lineOrigin;
-      Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
-      Eigen::Vector3d segmentTangent = lineTangent;
+    Eigen::Vector3d segmentOrigin = lineOrigin;
+    Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
+    Eigen::Vector3d segmentTangent = lineTangent;
 
-      Gedim::GeometryUtilities::IntersectionPolyhedronLineResult polyhedronLineIntersections =
-          geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
-                                                       polyhedron.Edges,
-                                                       polyhedron.Faces,
-                                                       polyhedronFaceNormals,
-                                                       polyhedronFaceNormalDirections,
-                                                       lineTangent,
-                                                       lineOrigin);
+    auto polyhedronLineIntersections =
+        geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
+                                                     polyhedron.Edges,
+                                                     polyhedron.Faces,
+                                                     polyhedronFace2DVertices,
+                                                     polyhedronFaceNormals,
+                                                     polyhedronFaceNormalDirections,
+                                                     polyhedronFaceTranslations,
+                                                     polyhedronFaceRotationMatrices,
+                                                     lineTangent,
+                                                     lineOrigin);
 
-      Gedim::GeometryUtilities::IntersectionPolyhedronLineResult result =
-          geometryUtilities.IntersectionPolyhedronSegment(polyhedron.Vertices,
-                                                          polyhedron.Edges,
-                                                          polyhedron.Faces,
-                                                          segmentOrigin,
-                                                          segmentEnd,
-                                                          segmentTangent,
-                                                          polyhedronLineIntersections);
+    auto result =
+        geometryUtilities.IntersectionPolyhedronSegment(polyhedron.Vertices,
+                                                        polyhedron.Edges,
+                                                        polyhedron.Faces,
+                                                        polyhedronLineIntersections);
 
-      ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::OneIntersection);
-      ASSERT_EQ(result.LineIntersections.size(), 1);
-      ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
-                  0.0,
-                  geometryUtilities.Tolerance1D()));
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnVertex);
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 4);
-      ASSERT_EQ(result.PolyhedronVertexIntersections[4].Type,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronVertexIntersection::Types::Intersection);
-      ASSERT_EQ(result.PolyhedronVertexIntersections[4].LineIntersectionIndex, 0);
-    }
-    catch (const exception &exception)
-    {
-      cerr << exception.what() << endl;
-      FAIL();
-    }
+    ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::OneIntersection);
+    ASSERT_EQ(result.LineIntersections.size(), 1);
+    ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
+                0.0,
+                geometryUtilities.Tolerance1D()));
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnVertex);
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 4);
+    ASSERT_EQ(result.PolyhedronVertexIntersections[4].Type,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronVertexIntersection::Types::Intersection);
+    ASSERT_EQ(result.PolyhedronVertexIntersections[4].LineIntersectionIndex, 0);
   }
 
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronSegment_Cube_OneIntersection_Edge)
   {
     // corrisponde al test "twointersections_edgeFace" ma solo un'intersezione è dentro il segmento considerato
 
-    try
-    {
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
 
-      Eigen::Vector3d origin(+0.0, +0.0, +0.0);
-      Eigen::Vector3d length(+1.0, +0.0, +0.0);
-      Eigen::Vector3d width(+0.0, +1.0, +0.0);
-      Eigen::Vector3d height(+0.0, +0.0, +1.0);
+    Eigen::Vector3d origin(+0.0, +0.0, +0.0);
+    Eigen::Vector3d length(+1.0, +0.0, +0.0);
+    Eigen::Vector3d width(+0.0, +1.0, +0.0);
+    Eigen::Vector3d height(+0.0, +0.0, +1.0);
 
-      Gedim::GeometryUtilities::Polyhedron polyhedron =
-          geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
-      const vector<Eigen::MatrixXd> ployhedronFaceVertices =
-          geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
-      const Eigen::Vector3d polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
-      const vector<Eigen::Vector3d> polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(ployhedronFaceVertices);
-      const vector<bool> polyhedronFaceNormalDirections =
-          geometryUtilities.PolyhedronFaceNormalDirections(ployhedronFaceVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    Gedim::GeometryUtilities::Polyhedron polyhedron =
+        geometryUtilities.CreateParallelepipedWithOrigin(origin, length, height, width);
+    const auto polyhedronFace3DVertices =
+        geometryUtilities.PolyhedronFaceVertices(polyhedron.Vertices, polyhedron.Faces);
+    const auto polyhedronBarycenter = geometryUtilities.PolyhedronBarycenter(polyhedron.Vertices);
+    const auto polyhedronFaceNormals = geometryUtilities.PolyhedronFaceNormals(polyhedronFace3DVertices);
+    const auto polyhedronFaceNormalDirections =
+        geometryUtilities.PolyhedronFaceNormalDirections(polyhedronFace3DVertices, polyhedronBarycenter, polyhedronFaceNormals);
+    const auto polyhedronFaceTranslations = geometryUtilities.PolyhedronFaceTranslations(polyhedronFace3DVertices);
+    const auto polyhedronFaceRotationMatrices =
+        geometryUtilities.PolyhedronFaceRotationMatrices(polyhedronFace3DVertices, polyhedronFaceNormals, polyhedronFaceTranslations);
+    const auto polyhedronFace2DVertices =
+        geometryUtilities.PolyhedronFaceRotatedVertices(polyhedronFace3DVertices, polyhedronFaceTranslations, polyhedronFaceRotationMatrices);
 
-      Eigen::Vector3d lineOrigin(-1.0, -0.5, 0.5);
-      Eigen::Vector3d lineTangent(1.0, 0.5, 0.0);
+    Eigen::Vector3d lineOrigin(-1.0, -0.5, 0.5);
+    Eigen::Vector3d lineTangent(1.0, 0.5, 0.0);
 
-      Eigen::Vector3d segmentOrigin = lineOrigin;
-      Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
-      Eigen::Vector3d segmentTangent = lineTangent;
+    Eigen::Vector3d segmentOrigin = lineOrigin;
+    Eigen::Vector3d segmentEnd = lineOrigin + lineTangent;
+    Eigen::Vector3d segmentTangent = lineTangent;
 
-      Gedim::GeometryUtilities::IntersectionPolyhedronLineResult polyhedronLineIntersections =
-          geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
-                                                       polyhedron.Edges,
-                                                       polyhedron.Faces,
-                                                       polyhedronFaceNormals,
-                                                       polyhedronFaceNormalDirections,
-                                                       lineTangent,
-                                                       lineOrigin);
+    const auto polyhedronLineIntersections =
+        geometryUtilities.IntersectionPolyhedronLine(polyhedron.Vertices,
+                                                     polyhedron.Edges,
+                                                     polyhedron.Faces,
+                                                     polyhedronFace2DVertices,
+                                                     polyhedronFaceNormals,
+                                                     polyhedronFaceNormalDirections,
+                                                     polyhedronFaceTranslations,
+                                                     polyhedronFaceRotationMatrices,
+                                                     lineTangent,
+                                                     lineOrigin);
 
-      Gedim::GeometryUtilities::IntersectionPolyhedronLineResult result =
-          geometryUtilities.IntersectionPolyhedronSegment(polyhedron.Vertices,
-                                                          polyhedron.Edges,
-                                                          polyhedron.Faces,
-                                                          segmentOrigin,
-                                                          segmentEnd,
-                                                          segmentTangent,
-                                                          polyhedronLineIntersections);
+    const auto result =
+        geometryUtilities.IntersectionPolyhedronSegment(polyhedron.Vertices,
+                                                        polyhedron.Edges,
+                                                        polyhedron.Faces,
+                                                        polyhedronLineIntersections);
 
-      ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::OneIntersection);
-      ASSERT_EQ(result.LineIntersections.size(), 1);
-      ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
-                  1.0,
-                  geometryUtilities.Tolerance1D()));
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnEdge);
-      ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 8);
-      ASSERT_EQ(result.PolyhedronEdgeIntersections[8].Type,
-          Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronEdgeIntersection::Types::Intersection);
-      ASSERT_EQ(result.PolyhedronEdgeIntersections[8].LineIntersectionIndex, 0);
-    }
-    catch (const exception &exception)
-    {
-      cerr << exception.what() << endl;
-      FAIL();
-    }
+    ASSERT_EQ(result.Type, Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::Types::OneIntersection);
+    ASSERT_EQ(result.LineIntersections.size(), 1);
+    ASSERT_TRUE(geometryUtilities.AreValuesEqual(result.LineIntersections[0].CurvilinearCoordinate,
+                1.0,
+                geometryUtilities.Tolerance1D()));
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronType,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::LineIntersection::Types::OnEdge);
+    ASSERT_EQ(result.LineIntersections[0].PolyhedronIndex, 8);
+    ASSERT_EQ(result.PolyhedronEdgeIntersections[8].Type,
+        Gedim::GeometryUtilities::IntersectionPolyhedronLineResult::PolyhedronEdgeIntersection::Types::SingleIntersection);
+    ASSERT_EQ(result.PolyhedronEdgeIntersections[8].LineIntersectionIndex, 0);
   }
 
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronSegment_SimpleHexahedronMesh)
   {
     // test no intersection with simple hexahedron mesh
-    try
+    Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
+    Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
+
+    // create cell3Ds
+    const unsigned int numCell3Ds = 4;
+    vector<Gedim::GeometryUtilities::Polyhedron> cell3Ds(numCell3Ds);
+
+    cell3Ds[0] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.0, 0.0, 0.0),
+                                                                  Eigen::Vector3d(0.5, 0.0, 0.0),
+                                                                  Eigen::Vector3d(0.0, 0.0, 1.0),
+                                                                  Eigen::Vector3d(0.0, 0.5, 0.0));
+    cell3Ds[1] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.5, 0.0, 0.0),
+                                                                  Eigen::Vector3d(0.5, 0.0, 0.0),
+                                                                  Eigen::Vector3d(0.0, 0.0, 1.0),
+                                                                  Eigen::Vector3d(0.0, 0.5, 0.0));
+    cell3Ds[2] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.0, 0.5, 0.0),
+                                                                  Eigen::Vector3d(0.5, 0.0, 0.0),
+                                                                  Eigen::Vector3d(0.0, 0.0, 1.0),
+                                                                  Eigen::Vector3d(0.0, 0.5, 0.0));
+    cell3Ds[3] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.5, 0.5, 0.0),
+                                                                  Eigen::Vector3d(0.5, 0.0, 0.0),
+                                                                  Eigen::Vector3d(0.0, 0.0, 1.0),
+                                                                  Eigen::Vector3d(0.0, 0.5, 0.0));
+
+    std::vector<std::vector<Eigen::MatrixXd>> cell3DsFace3DVertices(numCell3Ds);
+    std::vector<Eigen::Vector3d> cell3DsBarycenters(numCell3Ds);
+    std::vector<std::vector<Eigen::Vector3d>> cell3DsFaceNormals(numCell3Ds);
+    std::vector<std::vector<bool>> cell3DsFaceNormalDirections(numCell3Ds);
+    std::vector<std::vector<Eigen::Vector3d>> cell3DsFaceTranslations(numCell3Ds);
+    std::vector<std::vector<Eigen::Matrix3d>> cell3DsFaceRotationMatrices(numCell3Ds);
+    std::vector<std::vector<Eigen::MatrixXd>> cell3DsFace2DVertices(numCell3Ds);
+
+    for (unsigned int c = 0; c < numCell3Ds; c++)
     {
-      Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-      geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
-      Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
-
-      // create cell3Ds
-      const unsigned int numCell3Ds = 4;
-      vector<Gedim::GeometryUtilities::Polyhedron> cell3Ds(numCell3Ds);
-
-      cell3Ds[0] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.0, 0.0, 0.0),
-                                                                    Eigen::Vector3d(0.5, 0.0, 0.0),
-                                                                    Eigen::Vector3d(0.0, 0.0, 1.0),
-                                                                    Eigen::Vector3d(0.0, 0.5, 0.0));
-      cell3Ds[1] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.5, 0.0, 0.0),
-                                                                    Eigen::Vector3d(0.5, 0.0, 0.0),
-                                                                    Eigen::Vector3d(0.0, 0.0, 1.0),
-                                                                    Eigen::Vector3d(0.0, 0.5, 0.0));
-      cell3Ds[2] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.0, 0.5, 0.0),
-                                                                    Eigen::Vector3d(0.5, 0.0, 0.0),
-                                                                    Eigen::Vector3d(0.0, 0.0, 1.0),
-                                                                    Eigen::Vector3d(0.0, 0.5, 0.0));
-      cell3Ds[3] = geometryUtilities.CreateParallelepipedWithOrigin(Eigen::Vector3d(0.5, 0.5, 0.0),
-                                                                    Eigen::Vector3d(0.5, 0.0, 0.0),
-                                                                    Eigen::Vector3d(0.0, 0.0, 1.0),
-                                                                    Eigen::Vector3d(0.0, 0.5, 0.0));
-
-      vector<vector<Eigen::MatrixXd>> cell3DsFaceVertices(numCell3Ds);
-      vector<Eigen::Vector3d> cell3DsBarycenters(numCell3Ds);
-      vector<vector<Eigen::Vector3d>> cell3DsFaceNormals(numCell3Ds);
-      vector<vector<bool>> cell3DsFaceNormalDirections(numCell3Ds);
-
-      for (unsigned int c = 0; c < numCell3Ds; c++)
-      {
-        cell3DsFaceVertices[c] = geometryUtilities.PolyhedronFaceVertices(cell3Ds[c].Vertices, cell3Ds[c].Faces);
-        cell3DsBarycenters[c] = geometryUtilities.PolyhedronBarycenter(cell3Ds[c].Vertices);
-        cell3DsFaceNormals[c] = geometryUtilities.PolyhedronFaceNormals(cell3DsFaceVertices[c]);
-        cell3DsFaceNormalDirections[c] = geometryUtilities.PolyhedronFaceNormalDirections(cell3DsFaceVertices[c],
-                                                                                          cell3DsBarycenters[c],
-                                                                                          cell3DsFaceNormals[c]);
-      }
-
-      // create segments
-      const unsigned int numSegments = 4;
-      Eigen::MatrixXd segmentOrigins(3, numSegments);
-      Eigen::MatrixXd segmentEnds(3, numSegments);
-      Eigen::MatrixXd segmentTagents(3, numSegments);
-
-      segmentOrigins.col(0) << 0.25, 0.25, 1.0;
-      segmentEnds.col(0) << 0.75, 0.75, 0.0;
-
-      segmentOrigins.col(1) << 0.1, 0.1, 0.5;
-      segmentEnds.col(1) << 0.0, 0.5, 0.0;
-
-      segmentOrigins.col(2) << 0.9, 0.9, 0.95;
-      segmentEnds.col(2) << 0.95, 0.95, 0.65;
-
-      segmentOrigins.col(3) << 0.8, 0.0, 0.6;
-      segmentEnds.col(3) << 0.8, 1.0, 0.6;
-
-      for (unsigned int s = 0; s < numSegments; s++)
-      {
-        segmentTagents.col(s) = geometryUtilities.SegmentTangent(segmentOrigins.col(s), segmentEnds.col(s));
-      }
-
-      // intersects
-      vector<Gedim::GeometryUtilities::IntersectionPolyhedronsSegmentResult> result(numSegments);
-      for (unsigned int s = 0; s < numSegments; s++)
-      {
-        result[s] = geometryUtilities.IntersectionPolyhedronsSegment(cell3Ds,
-                                                                     cell3DsFaceNormals,
-                                                                     cell3DsFaceNormalDirections,
-                                                                     segmentOrigins.col(s),
-                                                                     segmentEnds.col(s),
-                                                                     segmentTagents.col(s));
-      }
-
-      // check result
-      ASSERT_EQ(result.size(), numSegments);
-      ASSERT_EQ(result[0].Points.size(), 3);
-      ASSERT_EQ(result[0].Segments.size(), 2);
-      ASSERT_NE(result[0].Points.find(0.0), result[0].Points.end());
-      ASSERT_NE(result[0].Points.find(0.5), result[0].Points.end());
-      ASSERT_NE(result[0].Points.find(1.0), result[0].Points.end());
-      ASSERT_EQ(result[0].Points.at(0.0).Cell3DIndices, vector<unsigned int>({0}));
-      ASSERT_EQ(result[0].Points.at(0.5).Cell3DIndices, vector<unsigned int>({0, 1, 2, 3}));
-      ASSERT_EQ(result[0].Points.at(1.0).Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[0].Segments[0].Cell3DIndices, vector<unsigned int>({0}));
-      ASSERT_EQ(result[0].Segments[0].Points, vector<double>({0.0, 0.5}));
-      ASSERT_EQ(result[0].Segments[1].Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[0].Segments[1].Points, vector<double>({0.5, 1.0}));
-
-      ASSERT_EQ(result[1].Points.size(), 2);
-      ASSERT_EQ(result[1].Segments.size(), 1);
-      ASSERT_NE(result[1].Points.find(0.0), result[0].Points.end());
-      ASSERT_NE(result[1].Points.find(1.0), result[0].Points.end());
-      ASSERT_EQ(result[1].Points.at(0.0).Cell3DIndices, vector<unsigned int>({0}));
-      ASSERT_EQ(result[1].Points.at(1.0).Cell3DIndices, vector<unsigned int>({0, 2}));
-      ASSERT_EQ(result[1].Segments[0].Cell3DIndices, vector<unsigned int>({0}));
-      ASSERT_EQ(result[1].Segments[0].Points, vector<double>({0.0, 1.0}));
-
-      ASSERT_EQ(result[2].Points.size(), 2);
-      ASSERT_EQ(result[2].Segments.size(), 1);
-      ASSERT_NE(result[2].Points.find(0.0), result[0].Points.end());
-      ASSERT_NE(result[2].Points.find(1.0), result[0].Points.end());
-      ASSERT_EQ(result[2].Points.at(0.0).Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[2].Points.at(1.0).Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[2].Segments[0].Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[2].Segments[0].Points, vector<double>({0.0, 1.0}));
-
-      ASSERT_EQ(result[3].Points.size(), 3);
-      ASSERT_EQ(result[3].Segments.size(), 2);
-      ASSERT_NE(result[3].Points.find(0.0), result[0].Points.end());
-      ASSERT_NE(result[3].Points.find(0.5), result[0].Points.end());
-      ASSERT_NE(result[3].Points.find(1.0), result[0].Points.end());
-      ASSERT_EQ(result[3].Points.at(0.0).Cell3DIndices, vector<unsigned int>({1}));
-      ASSERT_EQ(result[3].Points.at(0.5).Cell3DIndices, vector<unsigned int>({1, 3}));
-      ASSERT_EQ(result[3].Points.at(1.0).Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[3].Segments[0].Cell3DIndices, vector<unsigned int>({1}));
-      ASSERT_EQ(result[3].Segments[0].Points, vector<double>({0.0, 0.5}));
-      ASSERT_EQ(result[3].Segments[1].Cell3DIndices, vector<unsigned int>({3}));
-      ASSERT_EQ(result[3].Segments[1].Points, vector<double>({0.5, 1.0}));
+      cell3DsFace3DVertices[c] = geometryUtilities.PolyhedronFaceVertices(cell3Ds[c].Vertices, cell3Ds[c].Faces);
+      cell3DsBarycenters[c] = geometryUtilities.PolyhedronBarycenter(cell3Ds[c].Vertices);
+      cell3DsFaceNormals[c] = geometryUtilities.PolyhedronFaceNormals(cell3DsFace3DVertices[c]);
+      cell3DsFaceNormalDirections[c] = geometryUtilities.PolyhedronFaceNormalDirections(cell3DsFace3DVertices[c],
+                                                                                        cell3DsBarycenters[c],
+                                                                                        cell3DsFaceNormals[c]);
+      cell3DsFaceTranslations[c] = geometryUtilities.PolyhedronFaceTranslations(cell3DsFace3DVertices[c]);
+      cell3DsFaceRotationMatrices[c] = geometryUtilities.PolyhedronFaceRotationMatrices(cell3DsFace3DVertices[c], cell3DsFaceNormals[c], cell3DsFaceTranslations[c]);
+      cell3DsFace2DVertices[c] = geometryUtilities.PolyhedronFaceRotatedVertices(cell3DsFace3DVertices[c], cell3DsFaceTranslations[c], cell3DsFaceRotationMatrices[c]);
     }
-    catch (const exception &exception)
+
+    // create segments
+    const unsigned int numSegments = 4;
+    Eigen::MatrixXd segmentOrigins(3, numSegments);
+    Eigen::MatrixXd segmentEnds(3, numSegments);
+    Eigen::MatrixXd segmentTagents(3, numSegments);
+
+    segmentOrigins.col(0) << 0.25, 0.25, 1.0;
+    segmentEnds.col(0) << 0.75, 0.75, 0.0;
+
+    segmentOrigins.col(1) << 0.1, 0.1, 0.5;
+    segmentEnds.col(1) << 0.0, 0.5, 0.0;
+
+    segmentOrigins.col(2) << 0.9, 0.9, 0.95;
+    segmentEnds.col(2) << 0.95, 0.95, 0.65;
+
+    segmentOrigins.col(3) << 0.8, 0.0, 0.6;
+    segmentEnds.col(3) << 0.8, 1.0, 0.6;
+
+    for (unsigned int s = 0; s < numSegments; s++)
     {
-      cerr << exception.what() << endl;
-      FAIL();
+      segmentTagents.col(s) = geometryUtilities.SegmentTangent(segmentOrigins.col(s), segmentEnds.col(s));
     }
+
+    // intersects
+    vector<Gedim::GeometryUtilities::IntersectionPolyhedronsSegmentResult> result(numSegments);
+    for (unsigned int s = 0; s < numSegments; s++)
+    {
+      result[s] = geometryUtilities.IntersectionPolyhedronsSegment(cell3Ds,
+                                                                   cell3DsFace2DVertices,
+                                                                   cell3DsFaceNormals,
+                                                                   cell3DsFaceNormalDirections,
+                                                                   cell3DsFaceTranslations,
+                                                                   cell3DsFaceRotationMatrices,
+                                                                   segmentOrigins.col(s),
+                                                                   segmentTagents.col(s));
+    }
+
+    // check result
+    ASSERT_EQ(result.size(), numSegments);
+    ASSERT_EQ(result[0].Points.size(), 3);
+    ASSERT_EQ(result[0].Segments.size(), 2);
+    ASSERT_NE(result[0].Points.find(0.0), result[0].Points.end());
+    ASSERT_NE(result[0].Points.find(0.5), result[0].Points.end());
+    ASSERT_NE(result[0].Points.find(1.0), result[0].Points.end());
+    ASSERT_EQ(result[0].Points.at(0.0).Cell3DIndices, vector<unsigned int>({0}));
+    ASSERT_EQ(result[0].Points.at(0.5).Cell3DIndices, vector<unsigned int>({0, 1, 2, 3}));
+    ASSERT_EQ(result[0].Points.at(1.0).Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[0].Segments[0].Cell3DIndices, vector<unsigned int>({0}));
+    ASSERT_EQ(result[0].Segments[0].Points, vector<double>({0.0, 0.5}));
+    ASSERT_EQ(result[0].Segments[1].Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[0].Segments[1].Points, vector<double>({0.5, 1.0}));
+
+    ASSERT_EQ(result[1].Points.size(), 2);
+    ASSERT_EQ(result[1].Segments.size(), 1);
+    ASSERT_NE(result[1].Points.find(0.0), result[0].Points.end());
+    ASSERT_NE(result[1].Points.find(1.0), result[0].Points.end());
+    ASSERT_EQ(result[1].Points.at(0.0).Cell3DIndices, vector<unsigned int>({0}));
+    ASSERT_EQ(result[1].Points.at(1.0).Cell3DIndices, vector<unsigned int>({0, 2}));
+    ASSERT_EQ(result[1].Segments[0].Cell3DIndices, vector<unsigned int>({0}));
+    ASSERT_EQ(result[1].Segments[0].Points, vector<double>({0.0, 1.0}));
+
+    ASSERT_EQ(result[2].Points.size(), 2);
+    ASSERT_EQ(result[2].Segments.size(), 1);
+    ASSERT_NE(result[2].Points.find(0.0), result[0].Points.end());
+    ASSERT_NE(result[2].Points.find(1.0), result[0].Points.end());
+    ASSERT_EQ(result[2].Points.at(0.0).Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[2].Points.at(1.0).Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[2].Segments[0].Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[2].Segments[0].Points, vector<double>({0.0, 1.0}));
+
+    ASSERT_EQ(result[3].Points.size(), 3);
+    ASSERT_EQ(result[3].Segments.size(), 2);
+    ASSERT_NE(result[3].Points.find(0.0), result[0].Points.end());
+    ASSERT_NE(result[3].Points.find(0.5), result[0].Points.end());
+    ASSERT_NE(result[3].Points.find(1.0), result[0].Points.end());
+    ASSERT_EQ(result[3].Points.at(0.0).Cell3DIndices, vector<unsigned int>({1}));
+    ASSERT_EQ(result[3].Points.at(0.5).Cell3DIndices, vector<unsigned int>({1, 3}));
+    ASSERT_EQ(result[3].Points.at(1.0).Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[3].Segments[0].Cell3DIndices, vector<unsigned int>({1}));
+    ASSERT_EQ(result[3].Segments[0].Points, vector<double>({0.0, 0.5}));
+    ASSERT_EQ(result[3].Segments[1].Cell3DIndices, vector<unsigned int>({3}));
+    ASSERT_EQ(result[3].Segments[1].Points, vector<double>({0.5, 1.0}));
   }
 
   TEST(TestGeometryUtilities, TestCheckTrianglesIntersection)
