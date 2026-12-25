@@ -1802,6 +1802,9 @@ namespace GedimUnitTesting
   TEST(TestGeometryUtilities, TestIntersectionPolyhedronSegment_SimpleHexahedronMesh)
   {
     // test no intersection with simple hexahedron mesh
+    const std::string export_folder = "./Export/TestGeometryUtilities/TestIntersectionPolyhedronSegment/SimpleHexahedronMesh";
+    Gedim::Output::CreateFolder(export_folder);
+
     Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
     geometryUtilitiesConfig.Tolerance1D = 1.0e-12;
     Gedim::GeometryUtilities geometryUtilities(geometryUtilitiesConfig);
@@ -1869,6 +1872,81 @@ namespace GedimUnitTesting
     for (unsigned int s = 0; s < numSegments; s++)
     {
       segmentTagents.col(s) = geometryUtilities.SegmentTangent(segmentOrigins.col(s), segmentEnds.col(s));
+    }
+
+    {
+      {
+        Gedim::VTKUtilities exporter;
+
+        for (unsigned int c = 0; c < 4; ++c)
+        {
+          const double cell_index = c;
+
+          exporter.AddPolyhedron(cell3Ds.at(c).Vertices,
+                                 cell3Ds.at(c).Edges,
+                                 cell3Ds.at(c).Faces,
+                                 {
+                                   {
+                                     "cell_idx",
+                                     Gedim::VTPProperty::Formats::Cells,
+                                     static_cast<unsigned int>(1),
+                                     &cell_index
+                                   }
+                                 });
+        }
+
+        exporter.Export(export_folder + "/polyhedrons.vtu");
+      }
+
+      {
+        Gedim::VTKUtilities exporter;
+
+        for (unsigned int s = 0; s < 4; ++s)
+        {
+          const double segment_index = s;
+
+          exporter.AddSegment(Eigen::Vector3d(segmentOrigins.col(s)),
+                              Eigen::Vector3d(segmentEnds.col(s)),
+                              {
+                                {
+                                  "segment_idx",
+                                  Gedim::VTPProperty::Formats::Cells,
+                                  static_cast<unsigned int>(1),
+                                  &segment_index
+                                }
+                              });
+        }
+
+
+        exporter.Export(export_folder + "/segments.vtu");
+      }
+
+//      {
+//        Gedim::VTKUtilities exporter;
+
+//        for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
+//        {
+//          const double face_index = f;
+
+//          const auto& face_vertices = polyhedronFace3DVertices.at(f);
+//          const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
+//          const auto& face_normal = polyhedronFaceNormals.at(f);
+//          const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
+
+//          exporter.AddSegment(Eigen::Vector3d(face_centroid),
+//                              Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
+//                              {
+//                                {
+//                                  "face_idx",
+//                                  Gedim::VTPProperty::Formats::Cells,
+//                                  static_cast<unsigned int>(1),
+//                                  &face_index
+//                                }
+//                              });
+//        }
+
+//        exporter.Export(export_folder + "/face_normals.vtu");
+//      }
     }
 
     // intersects
