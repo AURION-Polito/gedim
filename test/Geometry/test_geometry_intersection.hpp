@@ -1920,33 +1920,6 @@ namespace GedimUnitTesting
 
         exporter.Export(export_folder + "/segments.vtu");
       }
-
-//      {
-//        Gedim::VTKUtilities exporter;
-
-//        for (unsigned int f = 0; f < polyhedron.Faces.size(); ++f)
-//        {
-//          const double face_index = f;
-
-//          const auto& face_vertices = polyhedronFace3DVertices.at(f);
-//          const auto face_centroid = geometryUtilities.PolygonBarycenter(face_vertices);
-//          const auto& face_normal = polyhedronFaceNormals.at(f);
-//          const double face_normal_sign = polyhedronFaceNormalDirections.at(f) ? +1.0 : -1.0;
-
-//          exporter.AddSegment(Eigen::Vector3d(face_centroid),
-//                              Eigen::Vector3d(face_centroid + face_normal_sign * face_normal.normalized()),
-//                              {
-//                                {
-//                                  "face_idx",
-//                                  Gedim::VTPProperty::Formats::Cells,
-//                                  static_cast<unsigned int>(1),
-//                                  &face_index
-//                                }
-//                              });
-//        }
-
-//        exporter.Export(export_folder + "/face_normals.vtu");
-//      }
     }
 
     // intersects
@@ -1954,6 +1927,7 @@ namespace GedimUnitTesting
     for (unsigned int s = 0; s < numSegments; s++)
     {
       result[s] = geometryUtilities.IntersectionPolyhedronsSegment(cell3Ds,
+                                                                   cell3DsFace3DVertices,
                                                                    cell3DsFace2DVertices,
                                                                    cell3DsFaceNormals,
                                                                    cell3DsFaceNormalDirections,
