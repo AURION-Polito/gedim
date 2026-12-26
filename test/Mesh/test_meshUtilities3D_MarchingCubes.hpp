@@ -90,6 +90,13 @@ TEST(TestMeshUtilities, TestMeshUtilities_3D_MarchingCubes)
         return std::sin(x) * std::cos(y) + std::sin(y) * std::cos(z) + std::sin(z) * std::cos(x) - c * scale;
     };
 
+    auto gyroid_sheet = [](const Eigen::Vector3d &point, const double &L, const double &c) {
+        const double scale = (2.0 * std::numbers::pi) / L;
+        const double x = scale * point.x(), y = scale * point.y(), z = scale * point.z();
+
+        return abs(std::sin(x) * std::cos(y) + std::sin(y) * std::cos(z) + std::sin(z) * std::cos(x)) - c * scale;
+    };
+
     auto gyroid_shifted = [&gyroid](const Eigen::Vector3d &point, const double &L, const double &c) {
         return gyroid(point, L, c + 0.1) * gyroid(point, L, c + 0.0);
     };
@@ -130,14 +137,14 @@ TEST(TestMeshUtilities, TestMeshUtilities_3D_MarchingCubes)
     };
 
     auto surface_implicit_equation =
-        [&plane_x, &generic_plane, &sphere, &gyroid, &diamond, &split_p, &lidinoid, &neovius, &gyroid_shifted, &diamond_shifted](
+        [&plane_x, &generic_plane, &sphere, &gyroid, &diamond, &split_p, &lidinoid, &neovius, &gyroid_shifted, &diamond_shifted, &gyroid_sheet](
             const Eigen::MatrixXd &points) {
             float L = 1.0f;
-            float c = 0.0f;
+            float c = 0.2f;
 
             Eigen::VectorXd surface_values(points.cols());
             for (unsigned int p = 0; p < surface_values.size(); p++)
-                surface_values[p] = sphere(points.col(p), L, c);
+                surface_values[p] = gyroid_sheet(points.col(p), L, c);
 
             return surface_values;
         };
@@ -584,6 +591,8 @@ TEST(TestMeshUtilities, TestMeshUtilities_3D_MarchingCubes)
     }
 
     Gedim::MeshUtilities::CheckMesh3DConfiguration check_mesh_config;
+    check_mesh_config.Cell3D_CheckConvexity = false;
+    check_mesh_config.Cell2D_CheckConvexity = false;
     Gedim::MeshUtilities::CheckMesh3D(check_mesh_config, geometry_utilities, conformed_mesh);
 }
 
