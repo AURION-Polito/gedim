@@ -83,14 +83,14 @@ void print_mesh(const Gedim::MeshMatricesDAO &mesh)
     }
 }
 
-TEST(TestOctaTree, TestOctaTree_Trivial)
+TEST(TestOctaTree, TestOctaTree_GapInf)
 {
     const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
     const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
     const Gedim::MeshUtilities::CheckMesh3DConfiguration check_configuration;
 
     // Export to VTK
-    std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_Trivial";
+    std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapInf";
     Gedim::Output::CreateFolder(exportFolder);
 
     const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
@@ -99,50 +99,144 @@ TEST(TestOctaTree, TestOctaTree_Trivial)
     Gedim::MeshMatrices mesh_data;
     Gedim::MeshMatricesDAO mesh(mesh_data);
 
-    const Eigen::Vector3d parallelepipedOrigin = Eigen::Vector3d::Zero();
-    Eigen::Vector3d parallelepipedLengthTangent = Eigen::Vector3d::Zero();
-    parallelepipedLengthTangent[0] = 1.0;
-    Eigen::Vector3d parallelepipedHeightTangent = Eigen::Vector3d::Zero();
-    parallelepipedHeightTangent[1] = 1.0;
-    Eigen::Vector3d parallelepipedWidthTangent = Eigen::Vector3d::Zero();
-    parallelepipedWidthTangent[2] = 1.0;
-    const vector<double> lengthMeshCurvilinearCoordinates = geometry_utilities.EquispaceCoordinates(2, 0.0, 1.0, true);
-    const vector<double> heightMeshCurvilinearCoordinates = geometry_utilities.EquispaceCoordinates(2, 0.0, 1.0, true);
-    const vector<double> widthMeshCurvilinearCoordinates = geometry_utilities.EquispaceCoordinates(3, 0.0, 1.0, true);
-
-    Gedim::MeshUtilities::CreateParallelepipedMesh(parallelepipedOrigin,
-                                                   parallelepipedLengthTangent,
-                                                   parallelepipedHeightTangent,
-                                                   parallelepipedWidthTangent,
-                                                   lengthMeshCurvilinearCoordinates,
-                                                   heightMeshCurvilinearCoordinates,
-                                                   widthMeshCurvilinearCoordinates,
-                                                   mesh);
+    Gedim::MeshUtilities::Mesh3DFromPolyhedron(domain.Vertices,
+                                               domain.Edges,
+                                               domain.Faces,
+                                               {1, 2, 3, 4, 5, 6, 7, 8},
+                                               {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20},
+                                               {21, 22, 23, 24, 25, 26},
+                                               mesh);
 
     Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
     Gedim::MeshUtilities::ComputeCell2DCell3DNeighbours(mesh);
     Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Domain");
 
-    Gedim::OctatreeUtilities::Octatree Octatree_data;
-    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, Octatree_data);
+    Gedim::OctatreeUtilities::Octatree octatree_data;
+    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, octatree_data);
 
     {
         std::vector<unsigned int> ref_cells = {0};
-        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref1");
+    }
 
+    {
+        std::vector<unsigned int> ref_cells = {1};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref2");
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {2};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref3");
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {18};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref4");
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {30};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref5");
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {6};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref6");
+    }
+
+    Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
+}
+
+TEST(TestOctaTree, TestOctaTree_GapZero)
+{
+    const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
+    const Gedim::MeshUtilities::CheckMesh3DConfiguration check_configuration;
+
+    // Export to VTK
+    std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapZero";
+    Gedim::Output::CreateFolder(exportFolder);
+
+    const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
+    const Gedim::GeometryUtilities::Polyhedron domain = geometry_utilities.CreateCubeWithOrigin(origin, 1.0);
+
+    Gedim::MeshMatrices mesh_data;
+    Gedim::MeshMatricesDAO mesh(mesh_data);
+
+    Gedim::MeshUtilities::Mesh3DFromPolyhedron(domain.Vertices,
+                                               domain.Edges,
+                                               domain.Faces,
+                                               {1, 2, 3, 4, 5, 6, 7, 8},
+                                               {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20},
+                                               {21, 22, 23, 24, 25, 26},
+                                               mesh);
+
+    Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
+    Gedim::MeshUtilities::ComputeCell2DCell3DNeighbours(mesh);
+    Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Domain");
+
+    Gedim::OctatreeUtilities::Octatree octatree_data;
+    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, octatree_data, 0);
+
+    {
+        std::vector<unsigned int> ref_cells = {0};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref1");
         Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
     }
 
     {
-        std::vector<unsigned int> ref_cells = {7};
-        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-
+        std::vector<unsigned int> ref_cells = {1, 2};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref2");
+        Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
+    }
+}
 
-        print_mesh(mesh);
+TEST(TestOctaTree, TestOctaTree_GapZeroBig)
+{
+    const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
+    const Gedim::MeshUtilities::CheckMesh3DConfiguration check_configuration;
 
+    // Export to VTK
+    std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapZeroBig";
+    Gedim::Output::CreateFolder(exportFolder);
+
+    const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
+    const Gedim::GeometryUtilities::Polyhedron domain = geometry_utilities.CreateCubeWithOrigin(origin, 1.0);
+
+    Gedim::MeshMatrices mesh_data;
+    Gedim::MeshMatricesDAO mesh(mesh_data);
+
+    Gedim::MeshUtilities::CreateParallelepipedMesh(origin,
+                                                   domain.Vertices.col(1) - origin,
+                                                   domain.Vertices.col(3) - origin,
+                                                   domain.Vertices.col(4) - origin,
+                                                   geometry_utilities.EquispaceCoordinates(5, 0.0, 1.0, true),
+                                                   geometry_utilities.EquispaceCoordinates(5, 0.0, 1.0, true),
+                                                   geometry_utilities.EquispaceCoordinates(5, 0.0, 1.0, true),
+                                                   mesh);
+
+    Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
+    Gedim::MeshUtilities::ComputeCell2DCell3DNeighbours(mesh);
+
+    Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Domain");
+
+    Gedim::OctatreeUtilities::Octatree octatree_data;
+    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, octatree_data, 0);
+
+    {
+        std::vector<unsigned int> ref_cells = {0};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref1");
         Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
     }
 }
@@ -173,204 +267,102 @@ TEST(TestOctaTree, TestOctaTree_GapOne)
 
     Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
     Gedim::MeshUtilities::ComputeCell2DCell3DNeighbours(mesh);
+
     Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Domain");
 
-    Gedim::OctatreeUtilities::Octatree Octatree_data;
-    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, Octatree_data);
+    Gedim::OctatreeUtilities::Octatree octatree_data;
+    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, octatree_data, 1);
 
     {
         std::vector<unsigned int> ref_cells = {0};
-        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref1");
+        Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {1, 2};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref2");
+        Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {10};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref3");
+        Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
+    }
+
+    {
+        std::vector<unsigned int> ref_cells = {25};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
+        Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref4");
+        Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
+    }
+}
+
+TEST(TestOctaTree, TestOctaTree_GapTwo)
+{
+    const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
+    const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
+    const Gedim::MeshUtilities::CheckMesh3DConfiguration check_configuration;
+
+    // Export to VTK
+    std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapTwo";
+    Gedim::Output::CreateFolder(exportFolder);
+
+    const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
+    const Gedim::GeometryUtilities::Polyhedron domain = geometry_utilities.CreateCubeWithOrigin(origin, 1.0);
+
+    Gedim::MeshMatrices mesh_data;
+    Gedim::MeshMatricesDAO mesh(mesh_data);
+
+    Gedim::MeshUtilities::Mesh3DFromPolyhedron(domain.Vertices,
+                                               domain.Edges,
+                                               domain.Faces,
+                                               {1, 2, 3, 4, 5, 6, 7, 8},
+                                               {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20},
+                                               {21, 22, 23, 24, 25, 26},
+                                               mesh);
+
+    Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
+    Gedim::MeshUtilities::ComputeCell2DCell3DNeighbours(mesh);
+
+    Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Domain");
+
+    Gedim::OctatreeUtilities::Octatree octatree_data;
+    Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, octatree_data, 2);
+
+    {
+        std::vector<unsigned int> ref_cells = {0};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
 
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref1");
         Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
     }
 
     {
-        std::vector<unsigned int> ref_cells = {1};
-        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
+        std::vector<unsigned int> ref_cells = {1, 2};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref2");
-
         Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
     }
 
     {
-        std::vector<unsigned int> ref_cells = {2};
-        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
+        std::vector<unsigned int> ref_cells = {10};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref3");
-
         Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
     }
 
     {
-        std::vector<unsigned int> ref_cells = {3, 4, 5, 6, 7, 8};
-        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
+        std::vector<unsigned int> ref_cells = {25};
+        Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, octatree_data);
         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh, exportFolder, "Ref4");
-
         Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
     }
-
-    Gedim::MeshUtilities::ExtractActiveMeshData extractionData;
-    Gedim::MeshUtilities::ExtractActiveMesh(mesh, extractionData);
-
-    Gedim::MeshUtilities::CheckMesh3D(check_configuration, geometry_utilities, mesh);
 }
-
-// TEST(TestOctaTree, TestOctaTree_GapZero)
-// {
-//     const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-//     const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
-//     const Gedim::MeshUtilities::CheckMesh2DConfiguration check_configuration;
-
-//     // Export to VTK
-//     std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapZero";
-//     Gedim::Output::CreateFolder(exportFolder);
-
-//     const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
-//     const Eigen::MatrixXd domain_vertices = geometry_utilities.CreateSquare(origin, 1.0);
-
-//     Gedim::MeshMatrices mesh_data;
-//     Gedim::MeshMatricesDAO mesh(mesh_data);
-
-//     Gedim::MeshUtilities::Mesh2DFromPolygon(domain_vertices, {1, 2, 3, 4}, {5, 6, 7, 9}, mesh);
-
-//     Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
-
-//     Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                     exportFolder,
-//                                                     "Domain");
-
-//     Gedim::OctatreeUtilities::Octatree Octatree_data;
-//     Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, Octatree_data, 0);
-
-//     {
-//         std::vector<unsigned int> ref_cells = {0};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref1");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-
-//     {
-//         std::vector<unsigned int> ref_cells = {1, 2};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref2");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-
-// }
-
-// TEST(TestOctaTree, TestOctaTree_GapZeroBig)
-// {
-//     const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-//     const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
-//     const Gedim::MeshUtilities::CheckMesh2DConfiguration check_configuration;
-
-//     // Export to VTK
-//     std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapZeroBig";
-//     Gedim::Output::CreateFolder(exportFolder);
-
-//     const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
-//     const Eigen::MatrixXd domain_vertices = geometry_utilities.CreateSquare(origin, 1.0);
-
-//     Gedim::MeshMatrices mesh_data;
-//     Gedim::MeshMatricesDAO mesh(mesh_data);
-
-//     Gedim::MeshUtilities::CreateRectangleMesh(origin,
-//                                               domain_vertices.col(1) - origin,
-//                                               domain_vertices.col(3) - origin,
-//                                               geometry_utilities.EquispaceCoordinates(10, 0.0, 1.0, true),
-//                                               geometry_utilities.EquispaceCoordinates(10, 0.0, 1.0, true),
-//                                               mesh);
-
-//     Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
-
-//     Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                     exportFolder,
-//                                                     "Domain");
-
-//     Gedim::OctatreeUtilities::Octatree Octatree_data;
-//     Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, Octatree_data, 0);
-
-//     {
-//         std::vector<unsigned int> ref_cells = {0};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref1");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-// }
-
-// TEST(TestOctaTree, TestOctaTree_GapTwo)
-// {
-//     const Gedim::GeometryUtilitiesConfig geometryUtilitiesConfig;
-//     const Gedim::GeometryUtilities geometry_utilities(geometryUtilitiesConfig);
-//     const Gedim::MeshUtilities::CheckMesh2DConfiguration check_configuration;
-
-//     // Export to VTK
-//     std::string exportFolder = "./Export/TestOctaTree/TestOctaTree_GapTwo";
-//     Gedim::Output::CreateFolder(exportFolder);
-
-//     const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
-//     const Eigen::MatrixXd domain_vertices = geometry_utilities.CreateSquare(origin, 1.0);
-
-//     Gedim::MeshMatrices mesh_data;
-//     Gedim::MeshMatricesDAO mesh(mesh_data);
-
-//     Gedim::MeshUtilities::Mesh2DFromPolygon(domain_vertices, {1, 2, 3, 4}, {5, 6, 7, 9}, mesh);
-
-//     Gedim::MeshUtilities::ComputeCell1DCell2DNeighbours(mesh);
-
-//     Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                     exportFolder,
-//                                                     "Domain");
-
-//     Gedim::OctatreeUtilities::Octatree Octatree_data;
-//     Gedim::OctatreeUtilities::initialize_data(geometry_utilities, mesh, Octatree_data, 2);
-
-//     {
-//         std::vector<unsigned int> ref_cells = {0};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref1");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-
-//     {
-//         std::vector<unsigned int> ref_cells = {1, 2};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref2");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-
-//     {
-//         std::vector<unsigned int> ref_cells = {7};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref3");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-
-//     {
-//         std::vector<unsigned int> ref_cells = {16};
-//         Gedim::OctatreeUtilities::octatree_refinement(geometry_utilities, ref_cells, mesh_data, mesh, Octatree_data);
-//         Gedim::External::MeshUtilities::ExportMeshToVTU(mesh,
-//                                                         exportFolder,
-//                                                         "Ref4");
-//         Gedim::MeshUtilities::CheckMesh2D(check_configuration, geometry_utilities, mesh);
-//     }
-// }
 
 } // namespace GedimUnitTesting
 
